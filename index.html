@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>eFootball Class Squad - Xếp Đội Hình Bóng Đá Lớp</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --ef-bg: #050914;
+            --ef-blue: #0033cc;
+            --ef-cyan: #00e5ff;
+            --ef-yellow: #ffe600;
+            --ef-pink: #ff007f;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--ef-bg);
+            color: #ffffff;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-ef {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+
+        /* eFootball Signature Background */
+        .ef-backdrop {
+            background: radial-gradient(circle at 50% 30%, #0d1b3e 0%, #050914 70%);
+            position: relative;
+        }
+        .ef-backdrop::before {
+            content: '';
+            position: fixed;
+            top: -10%;
+            right: -15%;
+            width: 55vw;
+            height: 70vh;
+            background: linear-gradient(135deg, rgba(0, 68, 255, 0.35), rgba(0, 229, 255, 0.05));
+            transform: skewX(-24deg);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .ef-backdrop::after {
+            content: '';
+            position: fixed;
+            bottom: -15%;
+            left: -10%;
+            width: 45vw;
+            height: 50vh;
+            background: linear-gradient(45deg, rgba(255, 230, 0, 0.12), transparent);
+            transform: skewX(-24deg);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Dark Green Stadium Pitch */
+        .pitch-surface {
+            background: 
+                radial-gradient(ellipse at 50% 50%, rgba(28, 78, 36, 0.75) 0%, rgba(10, 32, 15, 0.96) 85%, #061409 100%),
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(255, 255, 255, 0.025) 0px,
+                    rgba(255, 255, 255, 0.025) 36px,
+                    rgba(0, 0, 0, 0.15) 36px,
+                    rgba(0, 0, 0, 0.15) 72px
+                );
+            box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.9), 0 10px 40px rgba(0, 0, 0, 0.8);
+            border: 2px solid rgba(255, 255, 255, 0.18);
+        }
+
+        /* Player Card Tiers */
+        .card-epic {
+            background: linear-gradient(145deg, #2b2105 0%, #5c4308 45%, #1c1503 100%);
+            border: 2px solid #ffd700;
+            box-shadow: 0 0 14px rgba(255, 215, 0, 0.55), inset 0 0 10px rgba(255, 223, 0, 0.4);
+        }
+        .card-epic::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(125deg, transparent 30%, rgba(255, 240, 150, 0.25) 50%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .card-showtime {
+            background: linear-gradient(145deg, #072936 0%, #17496d 50%, #2a0d45 100%);
+            border: 2px solid #00f0ff;
+            box-shadow: 0 0 14px rgba(0, 240, 255, 0.5), inset 0 0 10px rgba(180, 0, 255, 0.35);
+        }
+
+        .card-potw {
+            background: linear-gradient(145deg, #121038 0%, #371b75 50%, #1a0b3b 100%);
+            border: 2px solid #a855f7;
+            box-shadow: 0 0 12px rgba(168, 85, 247, 0.45), inset 0 0 8px rgba(59, 130, 246, 0.3);
+        }
+
+        .card-standard {
+            background: linear-gradient(145deg, #161d29 0%, #2a3447 50%, #111620 100%);
+            border: 2px solid #94a3b8;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Active Player Glow Bar at Bottom of Card */
+        .form-bar-epic { background: linear-gradient(90deg, #f59e0b, #fef08a, #f59e0b); }
+        .form-bar-showtime { background: linear-gradient(90deg, #06b6d4, #e879f9, #06b6d4); }
+        .form-bar-potw { background: linear-gradient(90deg, #6366f1, #c084fc, #6366f1); }
+        .form-bar-standard { background: linear-gradient(90deg, #10b981, #34d399, #10b981); }
+
+        /* Selected / Dragging States */
+        .slot-selected {
+            transform: translate(-50%, -50%) scale(1.12) !important;
+            z-index: 40 !important;
+            outline: 3px solid #ffe600;
+            outline-offset: 3px;
+            border-radius: 10px;
+        }
+        .slot-drag-over {
+            transform: translate(-50%, -50%) scale(1.08) !important;
+            outline: 3px dashed #00e5ff;
+            outline-offset: 3px;
+            border-radius: 10px;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 3px;
+            background: #1e293b;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #ffe600;
+            margin-top: -5px;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(255, 230, 0, 0.7);
+        }
+    </style>
+</head>
+<body class="ef-backdrop min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="relative z-20 bg-slate-950/85 backdrop-blur-md border-b border-blue-900/50 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-tr from-blue-700 to-cyan-400 p-2 rounded-lg shadow-lg shadow-blue-600/30">
+                <i class="fa-solid fa-futbol text-slate-950 text-lg sm:text-xl"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-ef font-bold text-lg sm:text-xl tracking-wider text-white uppercase">
+                        eFootball <span class="text-[#ffe600]">Class Plan</span>
+                    </h1>
+                    <span class="hidden md:inline-block text-[10px] font-bold uppercase tracking-widest bg-blue-600/30 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded">
+                        Weekly Squad
+                    </span>
+                </div>
+                <p class="text-[11px] text-slate-400 hidden sm:block">Xây dựng đội hình bóng đá lớp hàng tuần</p>
+            </div>
+        </div>
+
+        <!-- Pitch Size Switcher (5v5, 7v7, 11v11) -->
+        <div class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-700/70">
+            <button onclick="setPitchMode(5)" id="btn-mode-5" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-ef font-bold transition-all">
+                SÂN 5
+            </button>
+            <button onclick="setPitchMode(7)" id="btn-mode-7" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-ef font-bold transition-all">
+                SÂN 7
+            </button>
+            <button onclick="setPitchMode(11)" id="btn-mode-11" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-ef font-bold transition-all">
+                SÂN 11
+            </button>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <button onclick="openSquadDrawer()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition active:scale-95">
+                <i class="fa-solid fa-users"></i>
+                <span class="hidden sm:inline">Danh sách lớp</span>
+                <span id="present-count-badge" class="bg-cyan-500 text-slate-950 font-ef font-bold px-1.5 py-0.2 rounded-md text-xs">0</span>
+            </button>
+            <button onclick="openPlayerModal()" class="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-lg shadow-blue-600/30 transition active:scale-95">
+                <i class="fa-solid fa-user-plus"></i>
+                <span class="hidden md:inline">Thêm cầu thủ</span>
+            </button>
+            <button onclick="exportPitchPNG()" class="flex items-center gap-1.5 bg-[#ffe600] hover:bg-yellow-300 text-slate-950 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-lg shadow-yellow-500/20 transition active:scale-95" title="Chụp ảnh đội hình gửi nhóm lớp">
+                <i class="fa-solid fa-camera"></i>
+                <span class="hidden sm:inline">Xuất Ảnh</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Game Plan Workspace -->
+    <main class="relative z-10 flex-1 max-w-[1440px] w-full mx-auto p-2 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        
+        <!-- LEFT SIDEBAR: eFootball Control Dock -->
+        <aside class="lg:col-span-3 flex flex-row lg:flex-col gap-3 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+            
+            <!-- Manager Card (Like eFootball Left Top) -->
+            <div onclick="openManagerModal()" class="min-w-[200px] lg:min-w-0 flex-1 bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-cyan-400/60 rounded-2xl p-3 flex items-center gap-3 cursor-pointer transition group shadow-lg">
+                <div class="relative w-14 h-14 rounded-xl overflow-hidden bg-slate-800 border-2 border-slate-500 group-hover:border-cyan-400 shrink-0">
+                    <img id="manager-avatar" src="https://placehold.co/120x120/1e293b/ffe600?text=HLV" alt="Manager" class="w-full h-full object-cover">
+                    <div class="absolute bottom-0 inset-x-0 bg-black/70 text-[9px] text-center font-ef uppercase text-cyan-300">Manager</div>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Huấn luyện viên</div>
+                    <div id="manager-name" class="font-ef font-bold text-base text-white truncate">Thầy Giáo Chủ Nhiệm</div>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="text-[11px] text-[#ffe600] font-semibold" id="manager-style-badge">Quick Counter</span>
+                        <i class="fa-solid fa-pen text-[10px] text-slate-400 group-hover:text-white"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team Emblem & Class Name -->
+            <div onclick="openManagerModal()" class="min-w-[190px] lg:min-w-0 flex-1 bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 rounded-2xl p-3 flex items-center gap-3 cursor-pointer transition shadow-lg">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-700 to-slate-900 border border-cyan-400/40 flex items-center justify-center shrink-0 shadow-inner">
+                    <i class="fa-solid fa-shield-halved text-2xl text-[#ffe600]"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Đội bóng lớp</div>
+                    <div id="team-name-display" class="font-ef font-bold text-base text-white truncate">FC 12A1 Vô Địch</div>
+                    <div id="match-date-display" class="text-[11px] text-cyan-300 truncate">Chủ Nhật • 17:30 Sân Số 2</div>
+                </div>
+            </div>
+
+            <!-- Formation & Playstyle Controls -->
+            <div class="min-w-[240px] lg:min-w-0 flex-1 bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3.5 space-y-3 shadow-lg">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                        <i class="fa-solid fa-chess-board text-cyan-400 mr-1"></i> Sơ đồ chiến thuật
+                    </label>
+                    <select id="formation-select" onchange="changeFormation(this.value)" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm font-ef font-bold text-white outline-none">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                        <i class="fa-solid fa-bolt text-[#ffe600] mr-1"></i> Lối chơi (Team Playstyle)
+                    </label>
+                    <select id="playstyle-select" onchange="changePlaystyle(this.value)" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm font-semibold text-white outline-none">
+                        <option value="Quick Counter">Quick Counter (Phản công nhanh)</option>
+                        <option value="Possession Game">Possession Game (Kiểm soát bóng)</option>
+                        <option value="Long Ball Counter">Long Ball Counter (Phòng ngự phản công)</option>
+                        <option value="Out Wide">Out Wide (Tấn công biên)</option>
+                        <option value="Long Ball">Long Ball (Bóng dài)</option>
+                    </select>
+                </div>
+
+                <!-- Fine-tune Position Toggle -->
+                <div class="pt-1 border-t border-slate-800 flex items-center justify-between">
+                    <span class="text-xs text-slate-300 font-medium">Kéo thả tự do vị trí</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="free-move-toggle" class="sr-only peer" checked onchange="toggleFreeMove(this.checked)">
+                        <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-cyan-500"></div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Action Buttons Dock -->
+            <div class="hidden lg:grid grid-cols-2 gap-2">
+                <button onclick="autoPickLineup()" class="col-span-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-ef font-bold py-2.5 px-3 rounded-xl text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> TỰ ĐỘNG XẾP MẠNH NHẤT
+                </button>
+                <button onclick="resetFormationCoords()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-2 px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 border border-slate-700 transition">
+                    <i class="fa-solid fa-arrows-to-dot"></i> Căn chuẩn sơ đồ
+                </button>
+                <button onclick="openDataModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-2 px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 border border-slate-700 transition">
+                    <i class="fa-solid fa-file-export"></i> Lưu / Chia sẻ
+                </button>
+            </div>
+        </aside>
+
+        <!-- CENTER: THE EFOOTBALL PITCH (Capture Area) -->
+        <section class="lg:col-span-6 flex flex-col items-center">
+            <div id="capture-area" class="w-full max-w-[640px] bg-[#060b19] p-2 sm:p-3 rounded-2xl border border-slate-800 shadow-2xl">
+                
+                <!-- Top Info Header Inside Capture Area -->
+                <div class="flex items-center justify-between px-2 pb-2">
+                    <div class="flex items-center gap-2.5">
+                        <span id="pitch-formation-label" class="font-ef font-bold text-xl sm:text-2xl text-white tracking-wider">2-3-1</span>
+                        <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-cyan-300 font-ef font-bold border border-slate-700" id="pitch-mode-badge">SÂN 7</span>
+                        <span class="hidden sm:inline text-xs text-slate-400 font-medium" id="pitch-team-title">FC 12A1 Vô Địch</span>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Team Strength</div>
+                        <div id="team-strength-value" class="font-ef font-bold text-2xl sm:text-3xl text-[#ffe600] leading-none drop-shadow-[0_0_10px_rgba(255,230,0,0.4)]">2940</div>
+                    </div>
+                </div>
+
+                <!-- Football Pitch Canvas -->
+                <div id="football-pitch" class="pitch-surface relative w-full aspect-[3/4] sm:aspect-[4/4.7] rounded-xl overflow-hidden select-none">
+                    
+                    <!-- SVG Field Markings -->
+                    <svg viewBox="0 0 400 500" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none opacity-45">
+                        <!-- Outer Boundary -->
+                        <rect x="14" y="14" width="372" height="472" fill="none" stroke="#ffffff" stroke-width="2"/>
+                        <!-- Halfway Line -->
+                        <line x1="14" y1="250" x2="386" y2="250" stroke="#ffffff" stroke-width="2"/>
+                        <!-- Center Circle -->
+                        <circle cx="200" cy="250" r="48" fill="none" stroke="#ffffff" stroke-width="2"/>
+                        <circle cx="200" cy="250" r="3" fill="#ffffff"/>
+                        <!-- Top Penalty Box -->
+                        <rect x="105" y="14" width="190" height="75" fill="none" stroke="#ffffff" stroke-width="2"/>
+                        <rect x="150" y="14" width="100" height="30" fill="none" stroke="#ffffff" stroke-width="2"/>
+                        <path d="M 160 89 A 45 35 0 0 0 240 89" fill="none" stroke="#ffffff" stroke-width="2"/>
+                        <!-- Bottom Penalty Box -->
+                        <rect x="105" y="411" width="190" height="75" fill="none" stroke="#ffffff" stroke-width="2"/>
+                        <rect x="150" y="456" width="100" height="30" fill="none" stroke="#ffffff" stroke-width="2"/>
+                        <path d="M 160 411 A 45 35 0 0 1 240 411" fill="none" stroke="#ffffff" stroke-width="2"/>
+                        <!-- Corner Arcs -->
+                        <path d="M 14 24 A 10 10 0 0 0 24 14" fill="none" stroke="#ffffff" stroke-width="2"/>
+                        <path d="M 376 14 A 10 10 0 0 0 386 24" fill="none" stroke="#ffffff" stroke-width="2"/>
+                        <path d="M 14 476 A 10 10 0 0 1 24 486" fill="none" stroke="#ffffff" stroke-width="2"/>
+                        <path d="M 386 476 A 10 10 0 0 0 376 486" fill="none" stroke="#ffffff" stroke-width="2"/>
+                    </svg>
+
+                    <!-- Playstyle Watermark Top Right inside Pitch -->
+                    <div class="absolute top-2.5 right-3 pointer-events-none text-right opacity-80">
+                        <div class="text-[9px] uppercase tracking-widest text-emerald-200/70">Playstyle</div>
+                        <div id="pitch-playstyle-watermark" class="font-ef font-bold text-xs sm:text-sm text-white">Quick Counter</div>
+                    </div>
+
+                    <!-- Player Slots Container -->
+                    <div id="pitch-slots-layer" class="absolute inset-0">
+                        <!-- Player cards injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Bottom Strip inside Capture Area (Substitutes Preview for Screenshot) -->
+                <div class="mt-2 pt-2 border-t border-slate-800/90 flex items-center justify-between text-[11px] text-slate-400 px-1">
+                    <div class="flex items-center gap-1.5">
+                        <i class="fa-solid fa-people-group text-cyan-400"></i>
+                        <span>Dự bị tuần này: <strong id="sub-names-inline" class="text-slate-200 font-medium">Chưa có</strong></span>
+                    </div>
+                    <span class="font-ef text-[10px] text-slate-500">eFootball Class Squad</span>
+                </div>
+            </div>
+
+            <!-- Mobile Action Bar below Pitch -->
+            <div class="grid grid-cols-3 gap-2 w-full max-w-[640px] mt-3 lg:hidden">
+                <button onclick="autoPickLineup()" class="bg-blue-600 text-white font-ef font-bold py-2.5 px-2 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Xếp tự động
+                </button>
+                <button onclick="resetFormationCoords()" class="bg-slate-800 text-slate-200 font-semibold py-2.5 px-2 rounded-xl text-xs flex items-center justify-center gap-1.5 border border-slate-700">
+                    <i class="fa-solid fa-arrows-to-dot"></i> Căn sơ đồ
+                </button>
+                <button onclick="openDataModal()" class="bg-slate-800 text-slate-200 font-semibold py-2.5 px-2 rounded-xl text-xs flex items-center justify-center gap-1.5 border border-slate-700">
+                    <i class="fa-solid fa-share-nodes"></i> Lưu/Chia sẻ
+                </button>
+            </div>
+        </section>
+
+        <!-- RIGHT PANEL: SUBSTITUTES BENCH & INTERACTION GUIDE -->
+        <aside class="lg:col-span-3 space-y-3">
+            <!-- Substitutes Bench Box -->
+            <div class="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3.5 shadow-xl">
+                <div class="flex items-center justify-between mb-2.5">
+                    <div>
+                        <h2 class="font-ef font-bold text-base text-white uppercase tracking-wide flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-[#ffe600] inline-block"></span>
+                            Ghế Dự Bị (Subs)
+                        </h2>
+                        <p class="text-[11px] text-slate-400">Các bạn có mặt tuần này chưa đá chính</p>
+                    </div>
+                    <span id="bench-count" class="bg-slate-800 text-cyan-300 font-ef font-bold text-xs px-2.5 py-1 rounded-lg border border-slate-700">0</span>
+                </div>
+
+                <div id="bench-list" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-2 gap-2 max-h-[380px] overflow-y-auto pr-1">
+                    <!-- Bench cards injected via JS -->
+                </div>
+            </div>
+
+            <!-- Quick Interaction Tips -->
+            <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3.5 text-xs text-slate-300 space-y-2">
+                <div class="font-ef font-bold text-cyan-300 uppercase tracking-wider text-xs flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-info"></i> Mẹo sử dụng nhanh
+                </div>
+                <ul class="space-y-1.5 text-[11px] text-slate-400 leading-relaxed">
+                    <li>• <strong class="text-slate-200">Kéo thả</strong> cầu thủ trên sân để chỉnh vị trí đứng hoặc thả đè lên nhau để đổi chỗ.</li>
+                    <li>• <strong class="text-slate-200">Bấm 1 lần</strong> vào thẻ để chọn hoán đổi nhanh; <strong class="text-slate-200">bấm nút Sửa (<i class="fa-solid fa-pen text-[9px]"></i>)</strong> hoặc đúp chuột để sửa chỉ số & ảnh.</li>
+                    <li>• Mở <strong class="text-cyan-300">Danh sách lớp</strong> để điểm danh tuần này trước khi bấm <em>Tự động xếp</em>.</li>
+                </ul>
+            </div>
+        </aside>
+    </main>
+
+    <!-- SLIDE-OVER DRAWER: CLASS ROSTER & WEEKLY ATTENDANCE -->
+    <div id="squad-drawer" class="fixed inset-0 z-50 hidden">
+        <div onclick="closeSquadDrawer()" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+        <div class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-slate-950 border-l border-slate-800 flex flex-col shadow-2xl">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="font-ef font-bold text-lg text-white uppercase">Danh Sách Cầu Thủ Lớp</h3>
+                    <p class="text-xs text-slate-400">Tích chọn những bạn <span class="text-emerald-400 font-semibold">đi đá tuần này</span></p>
+                </div>
+                <button onclick="closeSquadDrawer()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Filter & Quick Attendance -->
+            <div class="p-3 bg-slate-900/40 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <input type="text" id="roster-search" oninput="renderRosterList()" placeholder="Tìm tên bạn trong lớp..." class="flex-1 min-w-[150px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-cyan-400">
+                <div class="flex gap-1.5">
+                    <button onclick="toggleAllAttendance(true)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 text-[11px] font-semibold hover:bg-emerald-600/30">
+                        Chọn tất cả
+                    </button>
+                    <button onclick="openPlayerModal()" class="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-semibold hover:bg-blue-500">
+                        + Thêm bạn mới
+                    </button>
+                </div>
+            </div>
+
+            <div id="roster-list" class="flex-1 overflow-y-auto p-3 space-y-2">
+                <!-- Roster items injected via JS -->
+            </div>
+
+            <div class="p-3 border-t border-slate-800 bg-slate-900/90 flex items-center justify-between gap-2">
+                <span class="text-xs text-slate-300">Có mặt: <strong id="drawer-present-count" class="text-[#ffe600] font-ef text-base">0</strong> cầu thủ</span>
+                <button onclick="closeSquadDrawer(); autoPickLineup();" class="bg-[#ffe600] hover:bg-yellow-300 text-slate-950 font-ef font-bold px-4 py-2 rounded-xl text-xs uppercase shadow">
+                    Xếp đội hình từ danh sách này
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EDIT / CREATE CUSTOM PLAYER CARD -->
+    <div id="player-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4">
+        <div onclick="closePlayerModal()" class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+        <div class="relative bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
+            <div class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+                <h3 id="player-modal-title" class="font-ef font-bold text-lg text-white uppercase">Chỉnh Sửa Thẻ Cầu Thủ</h3>
+                <button onclick="closePlayerModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="player-form" onsubmit="savePlayer(event)" class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-5">
+                <input type="hidden" id="edit-player-id">
+
+                <!-- Left Column: Live Card Preview & Photo Upload -->
+                <div class="md:col-span-5 flex flex-col items-center justify-start bg-slate-950/70 p-4 rounded-2xl border border-slate-800">
+                    <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold mb-2">Xem trước thẻ eFootball</div>
+                    
+                    <!-- Live Preview Card -->
+                    <div id="preview-card-box" class="relative w-32 h-44 rounded-xl overflow-hidden card-epic flex flex-col justify-between p-1.5 shadow-2xl transition-all">
+                        <div class="flex justify-between items-start z-10">
+                            <div class="leading-none">
+                                <div id="prev-ovr" class="font-ef font-bold text-2xl text-white drop-shadow">99</div>
+                                <div id="prev-pos" class="font-ef font-bold text-xs text-[#ffe600]">CF</div>
+                            </div>
+                            <span id="prev-num" class="bg-black/60 text-white font-ef text-[11px] font-bold px-1.5 py-0.5 rounded border border-white/20">#10</span>
+                        </div>
+                        <img id="prev-img" src="https://placehold.co/150x180/1e293b/ffffff?text=Player" class="absolute inset-0 w-full h-full object-cover object-top">
+                        <div class="relative z-10 bg-gradient-to-t from-black/95 via-black/70 to-transparent -mx-1.5 -mb-1.5 pt-4 pb-1.5 px-1.5 text-center">
+                            <div id="prev-name" class="font-ef font-bold text-xs text-white truncate">Tên Cầu Thủ</div>
+                            <div id="prev-bar" class="h-1 w-full rounded-full mt-1 form-bar-epic"></div>
+                        </div>
+                    </div>
+
+                    <!-- Photo Upload Controls -->
+                    <div class="w-full mt-4 space-y-2">
+                        <label class="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold py-2 px-3 rounded-xl cursor-pointer transition">
+                            <i class="fa-solid fa-image"></i> Tải ảnh từ máy
+                            <input type="file" id="player-photo-input" accept="image/*" onchange="handlePlayerPhotoUpload(event)" class="hidden">
+                        </label>
+                        <button type="button" onclick="resetPlayerPhoto()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] py-1.5 rounded-lg">
+                            Dùng avatar mặc định
+                        </button>
+                    </div>
+
+                    <!-- Captain Toggle -->
+                    <label class="mt-3 w-full flex items-center justify-between bg-slate-900 px-3 py-2 rounded-xl border border-slate-800 cursor-pointer">
+                        <span class="text-xs font-semibold text-amber-300"><i class="fa-solid fa-crown mr-1"></i> Đội trưởng (C)</span>
+                        <input type="checkbox" id="edit-is-captain" class="w-4 h-4 accent-yellow-400">
+                    </label>
+                </div>
+
+                <!-- Right Column: Player Info & Stats Sliders -->
+                <div class="md:col-span-7 space-y-3.5">
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div class="col-span-2">
+                            <label class="block text-[11px] text-slate-400 font-semibold mb-1">Tên / Biệt danh lớp</label>
+                            <input type="text" id="edit-name" required maxlength="18" oninput="updateCardPreview()" placeholder="VD: Tuấn Còi" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 font-semibold mb-1">Số áo</label>
+                            <input type="number" id="edit-number" min="1" max="99" value="10" oninput="updateCardPreview()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-ef font-bold text-white outline-none focus:border-cyan-400">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 font-semibold mb-1">Vị trí sở trường</label>
+                            <select id="edit-pos" onchange="updateCardPreview()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-ef font-bold text-white outline-none focus:border-cyan-400">
+                                <option value="CF">CF (Tiền đạo cắm)</option>
+                                <option value="SS">SS (Hộ công)</option>
+                                <option value="LWF">LWF (Tiền đạo cánh trái)</option>
+                                <option value="RWF">RWF (Tiền đạo cánh phải)</option>
+                                <option value="AMF">AMF (Tiền vệ công)</option>
+                                <option value="LMF">LMF (Tiền vệ trái)</option>
+                                <option value="RMF">RMF (Tiền vệ phải)</option>
+                                <option value="CMF">CMF (Tiền vệ trung tâm)</option>
+                                <option value="DMF">DMF (Tiền vệ phòng ngự)</option>
+                                <option value="LB">LB (Hậu vệ trái)</option>
+                                <option value="RB">RB (Hậu vệ phải)</option>
+                                <option value="CB">CB (Trung vệ)</option>
+                                <option value="GK">GK (Thủ môn)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 font-semibold mb-1">Bậc thẻ (Card Tier)</label>
+                            <select id="edit-tier" onchange="updateCardPreview()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold text-white outline-none focus:border-cyan-400">
+                                <option value="epic">Epic / Big Time (Vàng)</option>
+                                <option value="showtime">Show Time (Xanh Ngọc)</option>
+                                <option value="potw">POTW / Featured (Tím)</option>
+                                <option value="standard">Standard (Bạc/Xanh)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] text-slate-400 font-semibold mb-1">Phong cách chơi (Player Playstyle)</label>
+                        <select id="edit-playstyle" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400">
+                            <option value="Goal Poacher">Goal Poacher (Săn bàn)</option>
+                            <option value="Dummy Runner">Dummy Runner (Chạy chỗ hút người)</option>
+                            <option value="Fox in the Box">Fox in the Box (Vua vòng cấm)</option>
+                            <option value="Prolific Winger">Prolific Winger (Chạy cánh tốc độ)</option>
+                            <option value="Hole Player">Hole Player (Xâm nhập khoảng trống)</option>
+                            <option value="Creative Playmaker">Creative Playmaker (Kiến thiết sáng tạo)</option>
+                            <option value="Box-to-Box">Box-to-Box (Con thoi không phổi)</option>
+                            <option value="Anchor Man">Anchor Man (Máy quét mỏ neo)</option>
+                            <option value="Build Up">Build Up (Trung vệ phát động)</option>
+                            <option value="Destroyer">Destroyer (Trung vệ dập)</option>
+                            <option value="Offensive Full-back">Offensive Full-back (Hậu vệ biên công)</option>
+                            <option value="Offensive Goalkeeper">Offensive Goalkeeper (Thủ môn quét)</option>
+                        </select>
+                    </div>
+
+                    <!-- 6 Detailed Stats Sliders -->
+                    <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-300 uppercase">Chỉ số chi tiết</span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] text-slate-400">OVR Tổng:</span>
+                                <input type="number" id="edit-ovr" min="50" max="108" oninput="updateCardPreview()" class="w-16 bg-slate-900 border border-yellow-500/50 rounded-lg px-2 py-0.5 text-center font-ef font-bold text-base text-[#ffe600]">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                            <div>
+                                <div class="flex justify-between text-[11px]"><span class="text-slate-400">Tốc độ (SPD)</span><span id="val-spd" class="font-ef font-bold text-cyan-300">85</span></div>
+                                <input type="range" id="stat-spd" min="45" max="105" value="85" oninput="recalcOVRFromStats()" class="w-full">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[11px]"><span class="text-slate-400">Dứt điểm (FIN)</span><span id="val-fin" class="font-ef font-bold text-cyan-300">85</span></div>
+                                <input type="range" id="stat-fin" min="45" max="105" value="85" oninput="recalcOVRFromStats()" class="w-full">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[11px]"><span class="text-slate-400">Chuyền bóng (PAS)</span><span id="val-pas" class="font-ef font-bold text-cyan-300">85</span></div>
+                                <input type="range" id="stat-pas" min="45" max="105" value="85" oninput="recalcOVRFromStats()" class="w-full">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[11px]"><span class="text-slate-400">Rê bóng (DRI)</span><span id="val-dri" class="font-ef font-bold text-cyan-300">85</span></div>
+                                <input type="range" id="stat-dri" min="45" max="105" value="85" oninput="recalcOVRFromStats()" class="w-full">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[11px]"><span class="text-slate-400">Phòng ngự (DEF)</span><span id="val-def" class="font-ef font-bold text-cyan-300">85</span></div>
+                                <input type="range" id="stat-def" min="45" max="105" value="85" oninput="recalcOVRFromStats()" class="w-full">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[11px]"><span class="text-slate-400">Thể lực (STA)</span><span id="val-sta" class="font-ef font-bold text-cyan-300">85</span></div>
+                                <input type="range" id="stat-sta" min="45" max="105" value="85" oninput="recalcOVRFromStats()" class="w-full">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2 gap-2">
+                        <button type="button" id="btn-delete-player" onclick="deleteCurrentPlayer()" class="px-3 py-2 rounded-xl bg-red-950/70 hover:bg-red-900 text-red-300 border border-red-800/60 text-xs font-semibold">
+                            <i class="fa-solid fa-trash mr-1"></i> Xóa
+                        </button>
+                        <div class="flex gap-2 ml-auto">
+                            <button type="button" onclick="closePlayerModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Hủy</button>
+                            <button type="submit" class="px-5 py-2 rounded-xl bg-[#ffe600] hover:bg-yellow-300 text-slate-950 font-ef font-bold text-sm shadow-lg">
+                                LƯU CẦU THỦ
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: MANAGER & TEAM SETTINGS -->
+    <div id="manager-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div onclick="closeManagerModal()" class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+        <div class="relative bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="font-ef font-bold text-lg text-white uppercase">Thông Tin Đội & HLV</h3>
+                <button onclick="closeManagerModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Tên đội bóng lớp</label>
+                    <input type="text" id="input-team-name" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Lịch thi đấu / Ghi chú trận</label>
+                    <input type="text" id="input-match-date" placeholder="VD: Chủ Nhật 17:30 - Sân Bách Khoa" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Tên Huấn Luyện Viên (Manager)</label>
+                    <input type="text" id="input-manager-name" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Ảnh đại diện HLV</label>
+                    <input type="file" accept="image/*" onchange="handleManagerPhotoUpload(event)" class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-semibold">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeManagerModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">Đóng</button>
+                <button onclick="saveManagerSettings()" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-ef font-bold text-sm">LƯU THAY ĐỔI</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EXPORT / IMPORT JSON DATA -->
+    <div id="data-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div onclick="closeDataModal()" class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+        <div class="relative bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="font-ef font-bold text-lg text-white uppercase">Lưu Trữ & Chia Sẻ Dữ Liệu</h3>
+                <button onclick="closeDataModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+                Dữ liệu tự động lưu trên trình duyệt này. Bạn có thể xuất file <strong>.JSON</strong> để gửi qua Zalo/Messenger cho bạn cùng lớp mở và chỉnh tiếp!
+            </p>
+            <div class="grid grid-cols-1 gap-2.5">
+                <button onclick="exportJSON()" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-download"></i> Tải xuống file đội hình (.JSON)
+                </button>
+                <label class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-upload"></i> Nạp file đội hình (.JSON)
+                    <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
+                </label>
+                <button onclick="resetDemoData()" class="w-full py-2 px-4 rounded-xl bg-red-950/50 hover:bg-red-900/60 text-red-300 border border-red-800/40 text-xs font-semibold mt-2">
+                    <i class="fa-solid fa-rotate-left mr-1"></i> Khôi phục dữ liệu mẫu ban đầu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST MESSAGE BOX (No alert/confirm used) -->
+    <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex flex-col items-center gap-2"></div>
+
+    <script>
+        // ==========================================
+        // 1. FORMATIONS & COORDINATES DATA (5, 7, 11)
+        // Coordinates in % (x: 0-100 left-to-right, y: 0-100 top-to-bottom)
+        // ==========================================
+        const FORMATIONS = {
+            5: {
+                '1-2-1 (Kim Cương)': [
+                    { role: 'GK', x: 50, y: 89 },
+                    { role: 'CB', x: 50, y: 69 },
+                    { role: 'LMF', x: 22, y: 46 },
+                    { role: 'RMF', x: 78, y: 46 },
+                    { role: 'CF', x: 50, y: 20 }
+                ],
+                '2-2 (Vuông)': [
+                    { role: 'GK', x: 50, y: 89 },
+                    { role: 'CB', x: 30, y: 66 },
+                    { role: 'CB', x: 70, y: 66 },
+                    { role: 'CF', x: 30, y: 26 },
+                    { role: 'CF', x: 70, y: 26 }
+                ],
+                '1-1-2': [
+                    { role: 'GK', x: 50, y: 89 },
+                    { role: 'CB', x: 50, y: 70 },
+                    { role: 'AMF', x: 50, y: 47 },
+                    { role: 'LWF', x: 26, y: 22 },
+                    { role: 'RWF', x: 74, y: 22 }
+                ],
+                '2-1-1': [
+                    { role: 'GK', x: 50, y: 89 },
+                    { role: 'LB', x: 28, y: 68 },
+                    { role: 'RB', x: 72, y: 68 },
+                    { role: 'CMF', x: 50, y: 45 },
+                    { role: 'CF', x: 50, y: 19 }
+                ]
+            },
+            7: {
+                '2-3-1': [
+                    { role: 'GK', x: 50, y: 90 },
+                    { role: 'CB', x: 32, y: 72 },
+                    { role: 'CB', x: 68, y: 72 },
+                    { role: 'LMF', x: 18, y: 47 },
+                    { role: 'CMF', x: 50, y: 50 },
+                    { role: 'RMF', x: 82, y: 47 },
+                    { role: 'CF', x: 50, y: 19 }
+                ],
+                '3-2-1': [
+                    { role: 'GK', x: 50, y: 90 },
+                    { role: 'LB', x: 20, y: 70 },
+                    { role: 'CB', x: 50, y: 74 },
+                    { role: 'RB', x: 80, y: 70 },
+                    { role: 'CMF', x: 34, y: 46 },
+                    { role: 'AMF', x: 66, y: 46 },
+                    { role: 'CF', x: 50, y: 19 }
+                ],
+                '2-2-2': [
+                    { role: 'GK', x: 50, y: 90 },
+                    { role: 'CB', x: 32, y: 72 },
+                    { role: 'CB', x: 68, y: 72 },
+                    { role: 'CMF', x: 30, y: 48 },
+                    { role: 'CMF', x: 70, y: 48 },
+                    { role: 'CF', x: 33, y: 21 },
+                    { role: 'CF', x: 67, y: 21 }
+                ],
+                '3-1-2': [
+                    { role: 'GK', x: 50, y: 90 },
+                    { role: 'LB', x: 20, y: 70 },
+                    { role: 'CB', x: 50, y: 74 },
+                    { role: 'RB', x: 80, y: 70 },
+                    { role: 'DMF', x: 50, y: 49 },
+                    { role: 'CF', x: 32, y: 22 },
+                    { role: 'CF', x: 68, y: 22 }
+                ],
+                '1-3-2': [
+                    { role: 'GK', x: 50, y: 90 },
+                    { role: 'CB', x: 50, y: 73 },
+                    { role: 'LMF', x: 18, y: 49 },
+                    { role: 'CMF', x: 50, y: 52 },
+                    { role: 'RMF', x: 82, y: 49 },
+                    { role: 'CF', x: 33, y: 21 },
+                    { role: 'CF', x: 67, y: 21 }
+                ]
+            },
+            11: {
+                '4-2-1-3': [
+                    { role: 'GK', x: 50, y: 91 },
+                    { role: 'LB', x: 15, y: 73 },
+                    { role: 'CB', x: 38, y: 76 },
+                    { role: 'CB', x: 62, y: 76 },
+                    { role: 'RB', x: 85, y: 73 },
+                    { role: 'DMF', x: 37, y: 56 },
+                    { role: 'CMF', x: 63, y: 56 },
+                    { role: 'AMF', x: 50, y: 39 },
+                    { role: 'LWF', x: 18, y: 23 },
+                    { role: 'CF', x: 50, y: 16 },
+                    { role: 'RWF', x: 82, y: 23 }
+                ],
+                '4-2-3-1': [
+                    { role: 'GK', x: 50, y: 91 },
+                    { role: 'LB', x: 15, y: 73 },
+                    { role: 'CB', x: 38, y: 76 },
+                    { role: 'CB', x: 62, y: 76 },
+                    { role: 'RB', x: 85, y: 73 },
+                    { role: 'DMF', x: 36, y: 57 },
+                    { role: 'DMF', x: 64, y: 57 },
+                    { role: 'LMF', x: 17, y: 38 },
+                    { role: 'AMF', x: 50, y: 38 },
+                    { role: 'RMF', x: 83, y: 38 },
+                    { role: 'CF', x: 50, y: 16 }
+                ],
+                '4-3-3': [
+                    { role: 'GK', x: 50, y: 91 },
+                    { role: 'LB', x: 15, y: 73 },
+                    { role: 'CB', x: 38, y: 76 },
+                    { role: 'CB', x: 62, y: 76 },
+                    { role: 'RB', x: 85, y: 73 },
+                    { role: 'CMF', x: 28, y: 51 },
+                    { role: 'DMF', x: 50, y: 56 },
+                    { role: 'CMF', x: 72, y: 51 },
+                    { role: 'LWF', x: 18, y: 23 },
+                    { role: 'CF', x: 50, y: 16 },
+                    { role: 'RWF', x: 82, y: 23 }
+                ],
+                '3-5-2': [
+                    { role: 'GK', x: 50, y: 91 },
+                    { role: 'CB', x: 25, y: 75 },
+                    { role: 'CB', x: 50, y: 77 },
+                    { role: 'CB', x: 75, y: 75 },
+                    { role: 'LMF', x: 13, y: 48 },
+                    { role: 'DMF', x: 37, y: 56 },
+                    { role: 'AMF', x: 50, y: 39 },
+                    { role: 'DMF', x: 63, y: 56 },
+                    { role: 'RMF', x: 87, y: 48 },
+                    { role: 'CF', x: 35, y: 19 },
+                    { role: 'CF', x: 65, y: 19 }
+                ],
+                '4-4-2': [
+                    { role: 'GK', x: 50, y: 91 },
+                    { role: 'LB', x: 15, y: 73 },
+                    { role: 'CB', x: 38, y: 76 },
+                    { role: 'CB', x: 62, y: 76 },
+                    { role: 'RB', x: 85, y: 73 },
+                    { role: 'LMF', x: 16, y: 46 },
+                    { role: 'CMF', x: 38, y: 50 },
+                    { role: 'CMF', x: 62, y: 50 },
+                    { role: 'RMF', x: 84, y: 46 },
+                    { role: 'CF', x: 36, y: 20 },
+                    { role: 'CF', x: 64, y: 20 }
+                ],
+                '3-4-3': [
+                    { role: 'GK', x: 50, y: 91 },
+                    { role: 'CB', x: 25, y: 75 },
+                    { role: 'CB', x: 50, y: 77 },
+                    { role: 'CB', x: 75, y: 75 },
+                    { role: 'LMF', x: 15, y: 48 },
+                    { role: 'CMF', x: 38, y: 51 },
+                    { role: 'CMF', x: 62, y: 51 },
+                    { role: 'RMF', x: 85, y: 48 },
+                    { role: 'LWF', x: 20, y: 22 },
+                    { role: 'CF', x: 50, y: 16 },
+                    { role: 'RWF', x: 80, y: 22 }
+                ]
+            }
+        };
+
+        // ==========================================
+        // 2. INITIAL SAMPLE DATA (14 Vietnamese Class Players)
+        // ==========================================
+        function createAvatarSVG(initials, bg1, bg2) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="200" viewBox="0 0 160 200">
+                <defs>
+                    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="${bg1}"/>
+                        <stop offset="100%" stop-color="${bg2}"/>
+                    </linearGradient>
+                </defs>
+                <rect width="160" height="200" fill="url(#g)"/>
+                <circle cx="80" cy="72" r="32" fill="rgba(255,255,255,0.2)"/>
+                <path d="M25 185 C25 130, 135 130, 135 185" fill="rgba(255,255,255,0.16)"/>
+                <text x="80" y="84" font-family="sans-serif" font-weight="800" font-size="28" fill="#ffffff" text-anchor="middle">${initials}</text>
+            </svg>`;
+            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        }
+
+        const DEFAULT_PLAYERS = [
+            { id: 'p1', name: 'Minh "Cảnh"', number: 1, pos: 'GK', tier: 'epic', ovr: 101, playstyle: 'Offensive Goalkeeper', captain: false, present: true, stats: { spd: 72, fin: 50, pas: 78, dri: 65, def: 96, sta: 88 }, photo: createAvatarSVG('MC', '#78350f', '#1e1b4b') },
+            { id: 'p2', name: 'Hùng Thép', number: 4, pos: 'CB', tier: 'epic', ovr: 103, playstyle: 'Destroyer', captain: true, present: true, stats: { spd: 86, fin: 62, pas: 84, dri: 76, def: 99, sta: 95 }, photo: createAvatarSVG('HT', '#854d0e', '#0f172a') },
+            { id: 'p3', name: 'Đức Kante', number: 6, pos: 'CB', tier: 'showtime', ovr: 100, playstyle: 'Build Up', captain: false, present: true, stats: { spd: 88, fin: 65, pas: 88, dri: 82, def: 96, sta: 98 }, photo: createAvatarSVG('ĐK', '#0e7490', '#311042') },
+            { id: 'p4', name: 'Tuấn Messi', number: 10, pos: 'AMF', tier: 'epic', ovr: 105, playstyle: 'Creative Playmaker', captain: false, present: true, stats: { spd: 96, fin: 97, pas: 99, dri: 102, def: 58, sta: 90 }, photo: createAvatarSVG('TM', '#92400e', '#1e293b') },
+            { id: 'p5', name: 'Khánh Bappe', number: 7, pos: 'CF', tier: 'showtime', ovr: 104, playstyle: 'Goal Poacher', captain: false, present: true, stats: { spd: 103, fin: 98, pas: 85, dri: 97, def: 52, sta: 92 }, photo: createAvatarSVG('KB', '#0369a1', '#4c1d95') },
+            { id: 'p6', name: 'Long Xavi', number: 8, pos: 'CMF', tier: 'potw', ovr: 98, playstyle: 'Box-to-Box', captain: false, present: true, stats: { spd: 84, fin: 82, pas: 97, dri: 94, def: 84, sta: 96 }, photo: createAvatarSVG('LX', '#3730a3', '#581c87') },
+            { id: 'p7', name: 'Nam Cánh', number: 11, pos: 'LMF', tier: 'potw', ovr: 97, playstyle: 'Prolific Winger', captain: false, present: true, stats: { spd: 96, fin: 86, pas: 89, dri: 94, def: 64, sta: 93 }, photo: createAvatarSVG('NC', '#1d4ed8', '#3b0764') },
+            { id: 'p8', name: 'Quang Hải Lớp', number: 19, pos: 'RMF', tier: 'showtime', ovr: 99, playstyle: 'Hole Player', captain: false, present: true, stats: { spd: 91, fin: 92, pas: 95, dri: 96, def: 65, sta: 91 }, photo: createAvatarSVG('QH', '#0f766e', '#1e1b4b') },
+            { id: 'p9', name: 'Bảo Ramos', number: 5, pos: 'LB', tier: 'standard', ovr: 93, playstyle: 'Offensive Full-back', captain: false, present: true, stats: { spd: 89, fin: 70, pas: 83, dri: 81, def: 89, sta: 92 }, photo: createAvatarSVG('BR', '#334155', '#0f172a') },
+            { id: 'p10', name: 'Duy Walker', number: 2, pos: 'RB', tier: 'potw', ovr: 96, playstyle: 'Offensive Full-back', captain: false, present: true, stats: { spd: 98, fin: 68, pas: 84, dri: 83, def: 91, sta: 95 }, photo: createAvatarSVG('DW', '#4338ca', '#1e293b') },
+            { id: 'p11', name: 'Sơn Hà Lan', number: 9, pos: 'CF', tier: 'epic', ovr: 102, playstyle: 'Fox in the Box', captain: false, present: true, stats: { spd: 95, fin: 101, pas: 80, dri: 88, def: 55, sta: 94 }, photo: createAvatarSVG('SH', '#713f12', '#090d16') },
+            { id: 'p12', name: 'Hoàng Rodri', number: 16, pos: 'DMF', tier: 'showtime', ovr: 100, playstyle: 'Anchor Man', captain: false, present: true, stats: { spd: 80, fin: 81, pas: 95, dri: 88, def: 97, sta: 96 }, photo: createAvatarSVG('HR', '#155e75', '#1e1b4b') },
+            { id: 'p13', name: 'Thành Siêu Dự Bị', number: 20, pos: 'SS', tier: 'standard', ovr: 91, playstyle: 'Dummy Runner', captain: false, present: true, stats: { spd: 90, fin: 88, pas: 84, dri: 89, def: 55, sta: 85 }, photo: createAvatarSVG('TS', '#1e293b', '#0f172a') },
+            { id: 'p14', name: 'Kiên Tường', number: 3, pos: 'CB', tier: 'standard', ovr: 90, playstyle: 'Build Up', captain: false, present: false, stats: { spd: 79, fin: 55, pas: 80, dri: 72, def: 91, sta: 88 }, photo: createAvatarSVG('KT', '#334155', '#1e293b') }
+        ];
+
+        // ==========================================
+        // 3. APPLICATION STATE
+        // ==========================================
+        let appState = {
+            pitchMode: 7, // 5, 7, or 11
+            formation: '2-3-1',
+            playstyle: 'Quick Counter',
+            teamName: 'FC 12A1 Vô Địch',
+            matchDate: 'Chủ Nhật • 17:30 Sân Số 2',
+            managerName: 'Thầy Giáo Chủ Nhiệm',
+            managerPhoto: 'https://placehold.co/120x120/1e293b/ffe600?text=HLV',
+            freeMove: true,
+            players: [],
+            // slots: array of { playerId: string|null, x: number, y: number, role: string }
+            slots: []
+        };
+
+        let selectedSlotIndex = null; // For tap-to-swap
+        let selectedBenchPlayerId = null; // For tap-to-swap from bench
+        let tempUploadedPlayerPhoto = null;
+
+        const STORAGE_KEY = 'efootball_class_squad_v1';
+
+        // ==========================================
+        // 4. INITIALIZATION & STORAGE
+        // ==========================================
+        function initApp() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    appState = { ...appState, ...parsed };
+                } catch (e) {
+                    loadDefaultState();
+                }
+            } else {
+                loadDefaultState();
+            }
+
+            if (!appState.slots || appState.slots.length !== appState.pitchMode) {
+                buildSlotsFromFormation(true);
+            }
+
+            syncUIControls();
+            renderAll();
+        }
+
+        function loadDefaultState() {
+            appState.players = JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
+            appState.pitchMode = 7;
+            appState.formation = '2-3-1';
+            buildSlotsFromFormation(true);
+            saveState();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                showToast('Bộ nhớ trình duyệt đầy (ảnh quá lớn), hãy dùng ảnh nhẹ hơn!', 'error');
+            }
+        }
+
+        // ==========================================
+        // 5. PITCH MODE & FORMATION LOGIC
+        // ==========================================
+        function setPitchMode(mode) {
+            if (appState.pitchMode === mode) return;
+            appState.pitchMode = mode;
+            const availableFormations = Object.keys(FORMATIONS[mode]);
+            appState.formation = availableFormations[0];
+            selectedSlotIndex = null;
+            selectedBenchPlayerId = null;
+            buildSlotsFromFormation(true);
+            syncUIControls();
+            renderAll();
+            saveState();
+            showToast(`Đã chuyển sang chế độ Sân ${mode} người`);
+        }
+
+        function changeFormation(formationName) {
+            appState.formation = formationName;
+            const template = FORMATIONS[appState.pitchMode][formationName];
+            if (!template) return;
+
+            // Keep existing players in slots, just update coordinates and role labels
+            appState.slots = template.map((posObj, idx) => ({
+                playerId: appState.slots[idx] ? appState.slots[idx].playerId : null,
+                x: posObj.x,
+                y: posObj.y,
+                role: posObj.role
+            }));
+
+            renderAll();
+            saveState();
+        }
+
+        function resetFormationCoords() {
+            const template = FORMATIONS[appState.pitchMode][appState.formation];
+            if (!template) return;
+            appState.slots.forEach((slot, idx) => {
+                if (template[idx]) {
+                    slot.x = template[idx].x;
+                    slot.y = template[idx].y;
+                    slot.role = template[idx].role;
+                }
+            });
+            renderPitch();
+            saveState();
+            showToast('Đã căn chỉnh lại vị trí chuẩn sơ đồ');
+        }
+
+        function buildSlotsFromFormation(autoAssign = false) {
+            const template = FORMATIONS[appState.pitchMode][appState.formation];
+            appState.slots = template.map(posObj => ({
+                playerId: null,
+                x: posObj.x,
+                y: posObj.y,
+                role: posObj.role
+            }));
+
+            if (autoAssign) {
+                autoPickLineup(true);
+            }
+        }
+
+        function changePlaystyle(val) {
+            appState.playstyle = val;
+            document.getElementById('pitch-playstyle-watermark').textContent = val;
+            document.getElementById('manager-style-badge').textContent = val;
+            saveState();
+        }
+
+        function toggleFreeMove(checked) {
+            appState.freeMove = checked;
+            saveState();
+            showToast(checked ? 'Đã bật kéo thả tự do vị trí' : 'Đã khóa vị trí sơ đồ (chỉ hoán đổi)');
+        }
+
+        // Smart Auto-Pick based on present players, position affinity, and OVR
+        function autoPickLineup(silent = false) {
+            const presentPlayers = appState.players.filter(p => p.present);
+            const usedIds = new Set();
+
+            // Helper to check position compatibility
+            const isMatchPos = (playerPos, slotRole) => {
+                if (playerPos === slotRole) return 3;
+                const groups = {
+                    GK: ['GK'],
+                    DEF: ['CB', 'LB', 'RB'],
+                    MID: ['DMF', 'CMF', 'AMF', 'LMF', 'RMF'],
+                    ATT: ['CF', 'SS', 'LWF', 'RWF']
+                };
+                for (const g of Object.values(groups)) {
+                    if (g.includes(playerPos) && g.includes(slotRole)) return 2;
+                }
+                return slotRole === 'GK' ? -10 : 1;
+            };
+
+            // 1. Fill GK first
+            appState.slots.forEach((slot, idx) => {
+                if (slot.role === 'GK') {
+                    const candidates = presentPlayers
+                        .filter(p => !usedIds.has(p.id))
+                        .sort((a, b) => (isMatchPos(b.pos, 'GK') * 50 + b.ovr) - (isMatchPos(a.pos, 'GK') * 50 + a.ovr));
+                    if (candidates[0]) {
+                        slot.playerId = candidates[0].id;
+                        usedIds.add(candidates[0].id);
+                    } else {
+                        slot.playerId = null;
+                    }
+                }
+            });
+
+            // 2. Fill outfield positions
+            appState.slots.forEach((slot) => {
+                if (slot.role === 'GK') return;
+                const candidates = presentPlayers
+                    .filter(p => !usedIds.has(p.id) && p.pos !== 'GK')
+                    .sort((a, b) => (isMatchPos(b.pos, slot.role) * 15 + b.ovr) - (isMatchPos(a.pos, slot.role) * 15 + a.ovr));
+                
+                // Fallback to GK if not enough outfield players
+                const fallback = presentPlayers.filter(p => !usedIds.has(p.id)).sort((a, b) => b.ovr - a.ovr);
+                const chosen = candidates[0] || fallback[0];
+                if (chosen) {
+                    slot.playerId = chosen.id;
+                    usedIds.add(chosen.id);
+                } else {
+                    slot.playerId = null;
+                }
+            });
+
+            selectedSlotIndex = null;
+            selectedBenchPlayerId = null;
+            renderAll();
+            saveState();
+            if (!silent) showToast('Đã tự động xếp đội hình tối ưu nhất!');
+        }
+
+        // ==========================================
+        // 6. RENDERING PITCH, CARDS, BENCH & ROSTER
+        // ==========================================
+        function syncUIControls() {
+            // Mode buttons
+            [5, 7, 11].forEach(m => {
+                const btn = document.getElementById(`btn-mode-${m}`);
+                if (m === appState.pitchMode) {
+                    btn.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-ef font-bold bg-[#ffe600] text-slate-950 shadow';
+                } else {
+                    btn.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-ef font-bold text-slate-400 hover:text-white';
+                }
+            });
+
+            // Formation dropdown
+            const fSelect = document.getElementById('formation-select');
+            fSelect.innerHTML = '';
+            Object.keys(FORMATIONS[appState.pitchMode]).forEach(fName => {
+                const opt = document.createElement('option');
+                opt.value = fName;
+                opt.textContent = fName;
+                if (fName === appState.formation) opt.selected = true;
+                fSelect.appendChild(opt);
+            });
+
+            // Playstyle & Manager info
+            document.getElementById('playstyle-select').value = appState.playstyle;
+            document.getElementById('pitch-playstyle-watermark').textContent = appState.playstyle;
+            document.getElementById('manager-style-badge').textContent = appState.playstyle;
+            document.getElementById('manager-name').textContent = appState.managerName;
+            document.getElementById('manager-avatar').src = appState.managerPhoto;
+            document.getElementById('team-name-display').textContent = appState.teamName;
+            document.getElementById('pitch-team-title').textContent = appState.teamName;
+            document.getElementById('match-date-display').textContent = appState.matchDate;
+            document.getElementById('free-move-toggle').checked = appState.freeMove;
+        }
+
+        function renderAll() {
+            renderPitch();
+            renderBench();
+            calculateTeamStrength();
+            updateAttendanceBadges();
+        }
+
+        function calculateTeamStrength() {
+            const starterIds = appState.slots.map(s => s.playerId).filter(Boolean);
+            const starters = starterIds.map(id => appState.players.find(p => p.id === id)).filter(Boolean);
+            const bench = appState.players.filter(p => p.present && !starterIds.includes(p.id));
+
+            if (starters.length === 0) {
+                document.getElementById('team-strength-value').textContent = '0';
+                return;
+            }
+
+            // eFootball-style Team Strength calculation (~2800 - 3300 scale)
+            const avgStarter = starters.reduce((sum, p) => sum + Number(p.ovr), 0) / starters.length;
+            const benchBonus = bench.slice(0, 7).reduce((sum, p) => sum + (Number(p.ovr) * 0.25), 0);
+            const strength = Math.round(avgStarter * 29.5 + benchBonus);
+            document.getElementById('team-strength-value').textContent = strength;
+        }
+
+        function renderPitch() {
+            const layer = document.getElementById('pitch-slots-layer');
+            layer.innerHTML = '';
+
+            document.getElementById('pitch-formation-label').textContent = appState.formation.split(' ')[0];
+            document.getElementById('pitch-mode-badge').textContent = `SÂN ${appState.pitchMode}`;
+
+            const cardSizeClass = appState.pitchMode === 11 
+                ? 'w-[58px] h-[76px] sm:w-[68px] sm:h-[88px]' 
+                : 'w-[68px] h-[90px] sm:w-[82px] sm:h-[106px]';
+
+            appState.slots.forEach((slot, index) => {
+                const player = appState.players.find(p => p.id === slot.playerId);
+                const slotEl = document.createElement('div');
+                slotEl.style.left = `${slot.x}%`;
+                slotEl.style.top = `${slot.y}%`;
+                slotEl.style.transform = 'translate(-50%, -50%)';
+                slotEl.dataset.slotIndex = index;
+                slotEl.className = `absolute cursor-pointer transition-transform duration-150 select-none touch-none ${selectedSlotIndex === index ? 'slot-selected' : 'z-10 hover:z-30'}`;
+
+                if (player) {
+                    const tierClass = `card-${player.tier || 'standard'}`;
+                    const barClass = `form-bar-${player.tier || 'standard'}`;
+                    const posMismatch = player.pos !== slot.role;
+
+                    slotEl.innerHTML = `
+                        <div class="relative ${cardSizeClass} rounded-xl overflow-hidden ${tierClass} flex flex-col justify-between p-1 group">
+                            <!-- Top Left OVR & Position -->
+                            <div class="relative z-10 flex justify-between items-start leading-none">
+                                <div class="bg-black/55 backdrop-blur-[2px] px-1 py-0.5 rounded">
+                                    <div class="font-ef font-bold text-sm sm:text-base text-white leading-none">${player.ovr}</div>
+                                    <div class="font-ef font-bold text-[9px] sm:text-[10px] ${posMismatch ? 'text-amber-300' : 'text-[#ffe600]'} leading-tight">${slot.role}</div>
+                                </div>
+                                <div class="flex flex-col items-end gap-0.5">
+                                    ${player.captain ? '<span class="bg-[#ffe600] text-slate-950 font-ef font-extrabold text-[9px] w-3.5 h-3.5 rounded-sm flex items-center justify-center shadow">C</span>' : ''}
+                                    <button onclick="event.stopPropagation(); openPlayerModal('${player.id}')" class="opacity-85 hover:opacity-100 bg-slate-900/85 text-cyan-300 w-4 h-4 sm:w-5 sm:h-5 rounded-md flex items-center justify-center text-[9px] border border-white/20" title="Sửa cầu thủ">
+                                        <i class="fa-solid fa-pen"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Player Portrait -->
+                            <img src="${player.photo}" alt="${player.name}" class="absolute inset-0 w-full h-full object-cover object-top pointer-events-none">
+
+                            <!-- Bottom Nameplate & Condition Bar -->
+                            <div class="relative z-10 bg-gradient-to-t from-black/95 via-black/80 to-transparent -mx-1 -mb-1 pt-3 pb-1 px-1 text-center">
+                                <div class="font-ef font-bold text-[10px] sm:text-[11px] text-white truncate drop-shadow">${player.name}</div>
+                                <div class="h-[3px] w-full rounded-full mt-0.5 ${barClass}"></div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    // Empty Slot
+                    slotEl.innerHTML = `
+                        <div class="${cardSizeClass} rounded-xl border-2 border-dashed border-white/40 bg-slate-950/60 hover:bg-slate-900/80 flex flex-col items-center justify-center p-1 text-center">
+                            <span class="font-ef font-bold text-xs text-[#ffe600]">${slot.role}</span>
+                            <i class="fa-solid fa-plus text-white/60 text-xs mt-1"></i>
+                            <span class="text-[9px] text-slate-300 mt-0.5">Trống</span>
+                        </div>
+                    `;
+                }
+
+                // Attach Drag & Tap Interaction
+                attachSlotInteractions(slotEl, index, player ? player.id : null);
+                layer.appendChild(slotEl);
+            });
+        }
+
+        function renderBench() {
+            const benchContainer = document.getElementById('bench-list');
+            const starterIds = new Set(appState.slots.map(s => s.playerId).filter(Boolean));
+            const benchPlayers = appState.players
+                .filter(p => p.present && !starterIds.has(p.id))
+                .sort((a, b) => b.ovr - a.ovr);
+
+            document.getElementById('bench-count').textContent = benchPlayers.length;
+            document.getElementById('sub-names-inline').textContent = benchPlayers.length > 0
+                ? benchPlayers.map(p => `${p.name} (${p.pos})`).join(', ')
+                : 'Không có dự bị';
+
+            benchContainer.innerHTML = '';
+
+            if (benchPlayers.length === 0) {
+                benchContainer.innerHTML = `
+                    <div class="col-span-full text-center py-6 px-2 text-xs text-slate-400 border border-dashed border-slate-800 rounded-xl">
+                        Chưa có cầu thủ dự bị.<br>Mở <strong class="text-cyan-300">Danh sách lớp</strong> để thêm người đi đá!
+                    </div>
+                `;
+                return;
+            }
+
+            benchPlayers.forEach(player => {
+                const isSelected = selectedBenchPlayerId === player.id;
+                const tierClass = `card-${player.tier || 'standard'}`;
+                const barClass = `form-bar-${player.tier || 'standard'}`;
+
+                const card = document.createElement('div');
+                card.className = `relative rounded-xl p-1.5 ${tierClass} cursor-pointer transition flex items-center gap-2 ${isSelected ? 'ring-2 ring-[#ffe600] scale-[1.03]' : 'hover:brightness-110'}`;
+                card.onclick = () => handleBenchCardClick(player.id);
+
+                card.innerHTML = `
+                    <div class="relative w-11 h-14 rounded-lg overflow-hidden bg-slate-950 shrink-0 border border-white/15">
+                        <img src="${player.photo}" class="w-full h-full object-cover object-top">
+                        <div class="absolute top-0 left-0 bg-black/75 px-1 rounded-br text-[10px] font-ef font-bold text-white leading-tight">${player.ovr}</div>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="font-ef font-bold text-xs text-white truncate">${player.name}</span>
+                            <button onclick="event.stopPropagation(); openPlayerModal('${player.id}')" class="text-slate-300 hover:text-white text-[10px] p-1">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                            <span class="font-ef font-bold text-[10px] px-1.5 py-0.2 rounded bg-black/50 text-[#ffe600]">${player.pos}</span>
+                            <span class="text-[10px] text-slate-300">#${player.number}</span>
+                        </div>
+                        <div class="h-1 w-full rounded-full mt-1.5 ${barClass}"></div>
+                    </div>
+                `;
+                benchContainer.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // 7. DRAG & DROP + TAP SWAP INTERACTIONS
+        // ==========================================
+        function attachSlotInteractions(el, slotIndex, playerId) {
+            let isDragging = false;
+            let hasMoved = false;
+            let startX = 0, startY = 0;
+            const pitch = document.getElementById('football-pitch');
+
+            const onPointerDown = (e) => {
+                if (e.target.closest('button')) return;
+                isDragging = true;
+                hasMoved = false;
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                startX = clientX;
+                startY = clientY;
+                el.style.zIndex = 50;
+            };
+
+            const onPointerMove = (e) => {
+                if (!isDragging) return;
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+                if (Math.abs(clientX - startX) > 6 || Math.abs(clientY - startY) > 6) {
+                    hasMoved = true;
+                }
+
+                if (!hasMoved) return;
+                if (e.cancelable) e.preventDefault();
+
+                const rect = pitch.getBoundingClientRect();
+                let pctX = ((clientX - rect.left) / rect.width) * 100;
+                let pctY = ((clientY - rect.top) / rect.height) * 100;
+
+                // Clamp inside pitch bounds
+                pctX = Math.max(8, Math.min(92, pctX));
+                pctY = Math.max(8, Math.min(93, pctY));
+
+                if (appState.freeMove) {
+                    el.style.left = `${pctX}%`;
+                    el.style.top = `${pctY}%`;
+                }
+
+                // Highlight target slot if hovering close to another player to swap
+                document.querySelectorAll('#pitch-slots-layer > div').forEach((otherEl, otherIdx) => {
+                    if (otherIdx === slotIndex) return;
+                    const oRect = otherEl.getBoundingClientRect();
+                    const centerX = oRect.left + oRect.width / 2;
+                    const centerY = oRect.top + oRect.height / 2;
+                    const dist = Math.hypot(clientX - centerX, clientY - centerY);
+                    if (dist < 42) {
+                        otherEl.classList.add('slot-drag-over');
+                    } else {
+                        otherEl.classList.remove('slot-drag-over');
+                    }
+                });
+            };
+
+            const onPointerUp = (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                el.style.zIndex = '';
+
+                if (!hasMoved) {
+                    // Treated as a Click/Tap
+                    handleSlotTap(slotIndex);
+                    return;
+                }
+
+                const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+                const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+
+                // Check if dropped onto another slot to swap players
+                let swappedWith = -1;
+                document.querySelectorAll('#pitch-slots-layer > div').forEach((otherEl, otherIdx) => {
+                    otherEl.classList.remove('slot-drag-over');
+                    if (otherIdx === slotIndex) return;
+                    const oRect = otherEl.getBoundingClientRect();
+                    const centerX = oRect.left + oRect.width / 2;
+                    const centerY = oRect.top + oRect.height / 2;
+                    if (Math.hypot(clientX - centerX, clientY - centerY) < 42) {
+                        swappedWith = otherIdx;
+                    }
+                });
+
+                if (swappedWith !== -1) {
+                    const tempId = appState.slots[slotIndex].playerId;
+                    appState.slots[slotIndex].playerId = appState.slots[swappedWith].playerId;
+                    appState.slots[swappedWith].playerId = tempId;
+                    selectedSlotIndex = null;
+                    renderPitch();
+                    saveState();
+                    showToast('Đã hoán đổi vị trí 2 cầu thủ');
+                    return;
+                }
+
+                // Otherwise update free coordinates if enabled
+                if (appState.freeMove) {
+                    const rect = pitch.getBoundingClientRect();
+                    let pctX = Math.max(8, Math.min(92, ((clientX - rect.left) / rect.width) * 100));
+                    let pctY = Math.max(8, Math.min(93, ((clientY - rect.top) / rect.height) * 100));
+                    appState.slots[slotIndex].x = Math.round(pctX * 10) / 10;
+                    appState.slots[slotIndex].y = Math.round(pctY * 10) / 10;
+                    saveState();
+                }
+                renderPitch();
+            };
+
+            el.addEventListener('mousedown', onPointerDown);
+            window.addEventListener('mousemove', onPointerMove);
+            window.addEventListener('mouseup', onPointerUp);
+
+            el.addEventListener('touchstart', onPointerDown, { passive: false });
+            el.addEventListener('touchmove', onPointerMove, { passive: false });
+            el.addEventListener('touchend', onPointerUp);
+        }
+
+        function handleSlotTap(slotIndex) {
+            // Case 1: A bench player was selected -> put bench player into this slot
+            if (selectedBenchPlayerId) {
+                appState.slots[slotIndex].playerId = selectedBenchPlayerId;
+                selectedBenchPlayerId = null;
+                selectedSlotIndex = null;
+                renderAll();
+                saveState();
+                showToast('Đã thay người vào sân!');
+                return;
+            }
+
+            // Case 2: Another pitch slot was already selected -> swap them
+            if (selectedSlotIndex !== null && selectedSlotIndex !== slotIndex) {
+                const temp = appState.slots[selectedSlotIndex].playerId;
+                appState.slots[selectedSlotIndex].playerId = appState.slots[slotIndex].playerId;
+                appState.slots[slotIndex].playerId = temp;
+                selectedSlotIndex = null;
+                renderAll();
+                saveState();
+                showToast('Đã đổi vị trí trên sân');
+                return;
+            }
+
+            // Case 3: Toggle selection of this slot
+            selectedSlotIndex = (selectedSlotIndex === slotIndex) ? null : slotIndex;
+            renderPitch();
+        }
+
+        function handleBenchCardClick(playerId) {
+            // If a pitch slot is currently selected -> swap immediately
+            if (selectedSlotIndex !== null) {
+                appState.slots[selectedSlotIndex].playerId = playerId;
+                selectedSlotIndex = null;
+                selectedBenchPlayerId = null;
+                renderAll();
+                saveState();
+                showToast('Đã thay cầu thủ dự bị vào sân!');
+                return;
+            }
+
+            selectedBenchPlayerId = (selectedBenchPlayerId === playerId) ? null : playerId;
+            renderBench();
+            if (selectedBenchPlayerId) {
+                showToast('Chọn một vị trí trên sân để thay vào');
+            }
+        }
+
+        // ==========================================
+        // 8. CLASS ROSTER & WEEKLY ATTENDANCE DRAWER
+        // ==========================================
+        function openSquadDrawer() {
+            document.getElementById('squad-drawer').classList.remove('hidden');
+            renderRosterList();
+        }
+
+        function closeSquadDrawer() {
+            document.getElementById('squad-drawer').classList.add('hidden');
+        }
+
+        function updateAttendanceBadges() {
+            const presentCount = appState.players.filter(p => p.present).length;
+            document.getElementById('present-count-badge').textContent = presentCount;
+            const drawerBadge = document.getElementById('drawer-present-count');
+            if (drawerBadge) drawerBadge.textContent = presentCount;
+        }
+
+        function toggleAllAttendance(state) {
+            appState.players.forEach(p => {
+                p.present = state;
+                if (!state) {
+                    appState.slots.forEach(s => { if (s.playerId === p.id) s.playerId = null; });
+                }
+            });
+            renderRosterList();
+            renderAll();
+            saveState();
+        }
+
+        function togglePlayerAttendance(playerId) {
+            const p = appState.players.find(x => x.id === playerId);
+            if (!p) return;
+            p.present = !p.present;
+            if (!p.present) {
+                // Remove from pitch if absent this week
+                appState.slots.forEach(s => { if (s.playerId === playerId) s.playerId = null; });
+            }
+            renderRosterList();
+            renderAll();
+            saveState();
+        }
+
+        function renderRosterList() {
+            const list = document.getElementById('roster-list');
+            const query = (document.getElementById('roster-search').value || '').toLowerCase().trim();
+            const starterIds = new Set(appState.slots.map(s => s.playerId).filter(Boolean));
+
+            const filtered = appState.players
+                .filter(p => p.name.toLowerCase().includes(query) || p.pos.toLowerCase().includes(query))
+                .sort((a, b) => Number(b.present) - Number(a.present) || b.ovr - a.ovr);
+
+            list.innerHTML = '';
+            filtered.forEach(p => {
+                const isStarter = starterIds.has(p.id);
+                const item = document.createElement('div');
+                item.className = `flex items-center justify-between p-2.5 rounded-xl border transition ${p.present ? 'bg-slate-900 border-slate-700' : 'bg-slate-950/60 border-slate-800/60 opacity-60'}`;
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <input type="checkbox" ${p.present ? 'checked' : ''} onchange="togglePlayerAttendance('${p.id}')" class="w-4 h-4 accent-emerald-400 cursor-pointer shrink-0">
+                        <img src="${p.photo}" class="w-10 h-12 rounded-lg object-cover object-top bg-slate-800 shrink-0 border border-white/10">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-ef font-bold text-sm text-white truncate">${p.name}</span>
+                                ${p.captain ? '<span class="text-[10px] bg-[#ffe600] text-black font-bold px-1 rounded">C</span>' : ''}
+                                ${isStarter ? '<span class="text-[9px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 rounded">Đá chính</span>' : ''}
+                            </div>
+                            <div class="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                                <span class="font-ef font-bold text-[#ffe600]">${p.ovr}</span>
+                                <span class="font-ef font-bold text-cyan-300">${p.pos}</span>
+                                <span>#${p.number}</span>
+                                <span class="truncate text-[10px] text-slate-500">${p.playstyle}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="openPlayerModal('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs shrink-0">
+                        <i class="fa-solid fa-pen"></i>
+                    </button>
+                `;
+                list.appendChild(item);
+            });
+
+            updateAttendanceBadges();
+        }
+
+        // ==========================================
+        // 9. CUSTOM PLAYER MODAL (CREATE / EDIT / STATS / PHOTO)
+        // ==========================================
+        function openPlayerModal(playerId = null) {
+            const modal = document.getElementById('player-modal');
+            const deleteBtn = document.getElementById('btn-delete-player');
+            tempUploadedPlayerPhoto = null;
+
+            if (playerId) {
+                const p = appState.players.find(x => x.id === playerId);
+                if (!p) return;
+                document.getElementById('player-modal-title').textContent = 'Chỉnh Sửa Thẻ Cầu Thủ';
+                document.getElementById('edit-player-id').value = p.id;
+                document.getElementById('edit-name').value = p.name;
+                document.getElementById('edit-number').value = p.number;
+                document.getElementById('edit-pos').value = p.pos;
+                document.getElementById('edit-tier').value = p.tier || 'standard';
+                document.getElementById('edit-playstyle').value = p.playstyle || 'Goal Poacher';
+                document.getElementById('edit-ovr').value = p.ovr;
+                document.getElementById('edit-is-captain').checked = !!p.captain;
+
+                const st = p.stats || { spd: 85, fin: 85, pas: 85, dri: 85, def: 85, sta: 85 };
+                document.getElementById('stat-spd').value = st.spd;
+                document.getElementById('stat-fin').value = st.fin;
+                document.getElementById('stat-pas').value = st.pas;
+                document.getElementById('stat-dri').value = st.dri;
+                document.getElementById('stat-def').value = st.def;
+                document.getElementById('stat-sta').value = st.sta;
+                tempUploadedPlayerPhoto = p.photo;
+                deleteBtn.classList.remove('hidden');
+            } else {
+                document.getElementById('player-modal-title').textContent = 'Tạo Thẻ Cầu Thủ Mới';
+                document.getElementById('edit-player-id').value = '';
+                document.getElementById('edit-name').value = '';
+                document.getElementById('edit-number').value = Math.floor(Math.random() * 89) + 10;
+                document.getElementById('edit-pos').value = 'CF';
+                document.getElementById('edit-tier').value = 'potw';
+                document.getElementById('edit-playstyle').value = 'Goal Poacher';
+                document.getElementById('edit-ovr').value = 92;
+                document.getElementById('edit-is-captain').checked = false;
+                ['spd', 'fin', 'pas', 'dri', 'def', 'sta'].forEach(k => {
+                    document.getElementById(`stat-${k}`).value = 86;
+                });
+                tempUploadedPlayerPhoto = createAvatarSVG('NEW', '#1d4ed8', '#0f172a');
+                deleteBtn.classList.add('hidden');
+            }
+
+            syncStatLabels();
+            updateCardPreview();
+            modal.classList.remove('hidden');
+        }
+
+        function closePlayerModal() {
+            document.getElementById('player-modal').classList.add('hidden');
+        }
+
+        function syncStatLabels() {
+            ['spd', 'fin', 'pas', 'dri', 'def', 'sta'].forEach(k => {
+                document.getElementById(`val-${k}`).textContent = document.getElementById(`stat-${k}`).value;
+            });
+        }
+
+        function recalcOVRFromStats() {
+            syncStatLabels();
+            const spd = Number(document.getElementById('stat-spd').value);
+            const fin = Number(document.getElementById('stat-fin').value);
+            const pas = Number(document.getElementById('stat-pas').value);
+            const dri = Number(document.getElementById('stat-dri').value);
+            const def = Number(document.getElementById('stat-def').value);
+            const sta = Number(document.getElementById('stat-sta').value);
+            const pos = document.getElementById('edit-pos').value;
+
+            // Weighted OVR calculation inspired by eFootball
+            let weighted = (spd + fin + pas + dri + def + sta) / 6;
+            if (['CF', 'SS', 'LWF', 'RWF'].includes(pos)) {
+                weighted = fin * 0.3 + dri * 0.25 + spd * 0.25 + pas * 0.1 + sta * 0.1;
+            } else if (['AMF', 'CMF', 'LMF', 'RMF'].includes(pos)) {
+                weighted = pas * 0.3 + dri * 0.25 + spd * 0.15 + sta * 0.15 + fin * 0.15;
+            } else if (['CB', 'LB', 'RB', 'DMF'].includes(pos)) {
+                weighted = def * 0.38 + sta * 0.2 + spd * 0.18 + pas * 0.14 + dri * 0.1;
+            } else if (pos === 'GK') {
+                weighted = def * 0.55 + sta * 0.2 + pas * 0.15 + spd * 0.1;
+            }
+
+            // Boost OVR slightly like eFootball level-up progression (+5)
+            const ovr = Math.min(108, Math.max(50, Math.round(weighted + 5)));
+            document.getElementById('edit-ovr').value = ovr;
+            updateCardPreview();
+        }
+
+        function updateCardPreview() {
+            const name = document.getElementById('edit-name').value.trim() || 'Tên Cầu Thủ';
+            const num = document.getElementById('edit-number').value || '10';
+            const pos = document.getElementById('edit-pos').value;
+            const tier = document.getElementById('edit-tier').value;
+            const ovr = document.getElementById('edit-ovr').value || '90';
+
+            document.getElementById('prev-name').textContent = name;
+            document.getElementById('prev-num').textContent = `#${num}`;
+            document.getElementById('prev-pos').textContent = pos;
+            document.getElementById('prev-ovr').textContent = ovr;
+            document.getElementById('prev-img').src = tempUploadedPlayerPhoto;
+
+            const box = document.getElementById('preview-card-box');
+            box.className = `relative w-32 h-44 rounded-xl overflow-hidden card-${tier} flex flex-col justify-between p-1.5 shadow-2xl transition-all`;
+
+            const bar = document.getElementById('prev-bar');
+            bar.className = `h-1 w-full rounded-full mt-1 form-bar-${tier}`;
+        }
+
+        // Compress & resize uploaded image via Canvas so LocalStorage stays fast and light
+        function handlePlayerPhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            compressImageToBase64(file, 320, 400, (base64) => {
+                tempUploadedPlayerPhoto = base64;
+                updateCardPreview();
+            });
+        }
+
+        function resetPlayerPhoto() {
+            const name = document.getElementById('edit-name').value.trim() || 'PL';
+            const initials = name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+            tempUploadedPlayerPhoto = createAvatarSVG(initials || 'PL', '#1e40af', '#0f172a');
+            updateCardPreview();
+        }
+
+        function compressImageToBase64(file, maxW, maxH, callback) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+                    if (h > maxH) { w = Math.round((w * maxH) / h); h = maxH; }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    callback(canvas.toDataURL('image/jpeg', 0.82));
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function savePlayer(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-player-id').value;
+            const isCaptain = document.getElementById('edit-is-captain').checked;
+
+            if (isCaptain) {
+                appState.players.forEach(p => p.captain = false);
+            }
+
+            const playerData = {
+                id: id || 'p_' + Date.now(),
+                name: document.getElementById('edit-name').value.trim(),
+                number: Number(document.getElementById('edit-number').value) || 10,
+                pos: document.getElementById('edit-pos').value,
+                tier: document.getElementById('edit-tier').value,
+                playstyle: document.getElementById('edit-playstyle').value,
+                ovr: Number(document.getElementById('edit-ovr').value) || 85,
+                captain: isCaptain,
+                present: true,
+                photo: tempUploadedPlayerPhoto,
+                stats: {
+                    spd: Number(document.getElementById('stat-spd').value),
+                    fin: Number(document.getElementById('stat-fin').value),
+                    pas: Number(document.getElementById('stat-pas').value),
+                    dri: Number(document.getElementById('stat-dri').value),
+                    def: Number(document.getElementById('stat-def').value),
+                    sta: Number(document.getElementById('stat-sta').value)
+                }
+            };
+
+            if (id) {
+                const idx = appState.players.findIndex(p => p.id === id);
+                if (idx !== -1) {
+                    playerData.present = appState.players[idx].present;
+                    appState.players[idx] = playerData;
+                }
+            } else {
+                appState.players.push(playerData);
+                // Put into an empty slot on pitch if available
+                const emptySlot = appState.slots.find(s => !s.playerId);
+                if (emptySlot) emptySlot.playerId = playerData.id;
+            }
+
+            closePlayerModal();
+            renderAll();
+            if (!document.getElementById('squad-drawer').classList.contains('hidden')) {
+                renderRosterList();
+            }
+            saveState();
+            showToast(`Đã lưu thẻ cầu thủ ${playerData.name}!`);
+        }
+
+        function deleteCurrentPlayer() {
+            const id = document.getElementById('edit-player-id').value;
+            if (!id) return;
+            appState.players = appState.players.filter(p => p.id !== id);
+            appState.slots.forEach(s => { if (s.playerId === id) s.playerId = null; });
+            closePlayerModal();
+            renderAll();
+            if (!document.getElementById('squad-drawer').classList.contains('hidden')) {
+                renderRosterList();
+            }
+            saveState();
+            showToast('Đã xóa cầu thủ khỏi danh sách lớp');
+        }
+
+        // ==========================================
+        // 10. MANAGER & TEAM SETTINGS MODAL
+        // ==========================================
+        let tempManagerPhoto = null;
+
+        function openManagerModal() {
+            document.getElementById('input-team-name').value = appState.teamName;
+            document.getElementById('input-match-date').value = appState.matchDate;
+            document.getElementById('input-manager-name').value = appState.managerName;
+            tempManagerPhoto = appState.managerPhoto;
+            document.getElementById('manager-modal').classList.remove('hidden');
+        }
+
+        function closeManagerModal() {
+            document.getElementById('manager-modal').classList.add('hidden');
+        }
+
+        function handleManagerPhotoUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            compressImageToBase64(file, 200, 200, (base64) => {
+                tempManagerPhoto = base64;
+            });
+        }
+
+        function saveManagerSettings() {
+            appState.teamName = document.getElementById('input-team-name').value.trim() || 'FC Lớp Học';
+            appState.matchDate = document.getElementById('input-match-date').value.trim() || 'Cuối tuần';
+            appState.managerName = document.getElementById('input-manager-name').value.trim() || 'HLV Trưởng';
+            if (tempManagerPhoto) appState.managerPhoto = tempManagerPhoto;
+
+            syncUIControls();
+            closeManagerModal();
+            saveState();
+            showToast('Đã cập nhật thông tin đội bóng & HLV');
+        }
+
+        // ==========================================
+        // 11. EXPORT PNG & JSON SHARE
+        // ==========================================
+        async function exportPitchPNG() {
+            selectedSlotIndex = null;
+            selectedBenchPlayerId = null;
+            renderPitch();
+
+            showToast('Đang tạo ảnh đội hình sắc nét...');
+            const captureEl = document.getElementById('capture-area');
+            try {
+                const canvas = await html2canvas(captureEl, {
+                    backgroundColor: '#060b19',
+                    scale: 2,
+                    useCORS: true
+                });
+                const link = document.createElement('a');
+                link.download = `DoiHinh_${appState.teamName.replace(/\s+/g, '_')}_San${appState.pitchMode}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('Đã tải ảnh đội hình về máy! Sẵn sàng gửi nhóm lớp.');
+            } catch (err) {
+                showToast('Có lỗi khi xuất ảnh, vui lòng thử lại!', 'error');
+            }
+        }
+
+        function openDataModal() {
+            document.getElementById('data-modal').classList.remove('hidden');
+        }
+
+        function closeDataModal() {
+            document.getElementById('data-modal').classList.add('hidden');
+        }
+
+        function exportJSON() {
+            const dataStr = JSON.stringify(appState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `eFootball_ClassSquad_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã xuất file JSON chia sẻ đội hình!');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported.players && imported.slots) {
+                        appState = { ...appState, ...imported };
+                        syncUIControls();
+                        renderAll();
+                        saveState();
+                        closeDataModal();
+                        showToast('Đã nạp dữ liệu đội hình thành công!');
+                    } else {
+                        showToast('File JSON không đúng định dạng đội hình!', 'error');
+                    }
+                } catch (err) {
+                    showToast('Không thể đọc file JSON!', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetDemoData() {
+            localStorage.removeItem(STORAGE_KEY);
+            loadDefaultState();
+            syncUIControls();
+            renderAll();
+            closeDataModal();
+            showToast('Đã khôi phục 14 cầu thủ mẫu ban đầu');
+        }
+
+        // Custom Toast Notification (Replaces alert/confirm)
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === 'error' 
+                ? 'bg-red-900/95 border-red-500 text-white' 
+                : 'bg-slate-900/95 border-cyan-400 text-white';
+            toast.className = `${colors} border px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation text-red-400' : 'fa-circle-check text-[#ffe600]'}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        // Start App on Load
+        window.onload = initApp;
+    </script>
+</body>
+</html>
